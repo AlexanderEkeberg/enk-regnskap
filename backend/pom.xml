@@ -41,7 +41,7 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring-modulith.version>2.2.0</spring-modulith.version>
-    <webauthn4j.version>0.31.11.RELEASE</webauthn4j.version>
+    <webauthn4j.version>0.32.1.RELEASE</webauthn4j.version>
     <bucket4j.version>8.23.0</bucket4j.version>
     <pdfbox.version>3.0.8</pdfbox.version>
     <!-- Nyere enn i Spring Boot 4.2.0 på grunn av sikkerhetshull. Fjernes når Spring Boot har 11.0.29 eller nyere. -->
