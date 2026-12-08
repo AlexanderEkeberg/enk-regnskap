@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Java 21, tester mot PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Bygg og test
+        working-directory: backend
+        run: mvn -B verify
+      - name: Testrapporter ved feil
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: backend/**/target/surefire-reports/
+          retention-days: 7
+
+  frontend:
+    name: Frontend (lint og bygg)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installer
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+      - name: Bygg (inkl. typesjekk)
+        working-directory: frontend
+        run: npm run build
+
+  docker:
+    name: Docker-images bygger
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bygg app- og Caddy-image
+        run: |
+          cp infra/.env.example infra/.env
+          {
+            printf 'DB_OPERATIONS_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+            printf 'OPERATIONS_OWNER_ORG_NUMBER=999000029\n'
+            printf 'MONITORING_TOKEN=%s\n' "$(openssl rand -hex 32)"
+            # Nettlesertestene registrerer flere brukere fra samme IP enn produksjonsgrensen (5 per time) tillater.
+            printf 'REGISTRATIONS_PER_HOUR=50\n'
+            # De logger også inn oftere enn 20 ganger i minuttet. Selve grensen testes i backend.
+            printf 'AUTH_PER_MINUTE=200\n'
+          } >> infra/.env
+          docker compose -f infra/docker-compose.yml build app caddy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installer Playwright og Chromium
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Start teststakken
+        run: |
+          docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 180
+          curl --fail --silent --show-error --insecure --retry 10 --retry-connrefused https://localhost/api/health
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://localhost:8025/api/v1/messages >/dev/null
+      - name: Verifiser beskyttet overvåkingsendepunkt
+        run: |
+          url=https://localhost/api/health/monitoring
+          check() {
+            local status
+            for attempt in 1 2 3 4 5 6; do
+              status=$(curl -ksS -o /tmp/regnskap-health.json -w '%{http_code}' "$@" "$url") || status=000
+              case "$status" in
+                000|502) sleep 1 ;;
+                *) break ;;
+              esac
+            done
+            printf '%s' "$status"
+          }
+          unauthorized=$(check)
+          printf 'Overvåking uten token svarte HTTP %s\n' "$unauthorized"
+          test "$unauthorized" = 401
+          token=$(sed -n 's/^MONITORING_TOKEN=//p' infra/.env)
+          authorized=$(check -H "Authorization: Bearer $token")
+          printf 'Overvåking med token svarte HTTP %s\n' "$authorized"
+          test "$authorized" = 503
+          jq -e '.components | .db.status == "UP" and (.diskSpace.status != null) and .outbox.status == "UP" and .backup.details.state == "missing"' /tmp/regnskap-health.json
+      - name: Opprett driftskonto for nettlesertest
+        run: |
+          output=$(infra/bin/operator-create.sh operator@example.test "Drift test")
+          token=$(printf '%s\n' "$output" | tail -1)
+          [[ "$token" =~ ^[a-f0-9]{64}$ ]]
+          printf '::add-mask::%s\n' "$token"
+          printf 'E2E_OPERATOR_TOKEN=%s\n' "$token" >> "$GITHUB_ENV"
+      - name: Aktiver tekstgjenkjenning i teststakken
+        run: |
+          docker compose -f infra/docker-compose.yml exec -T db sh -c \
+            'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+          UPDATE feature_flags SET state = 'ALL' WHERE key = 'bilagsocr';
+          SQL
+          echo "E2E_VOUCHER_OCR=1" >> "$GITHUB_ENV"
+      - name: Test innlogging i Chromium
+        working-directory: frontend
+        run: npm run test:e2e
+      - name: Kontroller minne i teststakken etter tekstgjenkjenning
+        run: |
+          for service in app db caddy mailpit; do
+            peak=$(docker compose -f infra/docker-compose.yml exec -T "$service" cat /sys/fs/cgroup/memory.peak)
+            echo "$service: $peak bytes"
+            total=$((${total:-0} + peak))
+          done
+          echo "Samlet øvre grense i CI: $total bytes"
+          test "$total" -lt 2147483648
+      - name: Test kryptert backup og gjenoppretting
+        run: |
+          if ! command -v age >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install -y age
+          fi
+          infra/backup/verify-local.sh
+      - name: Vis tjenestestatus ved feil
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml ps -a

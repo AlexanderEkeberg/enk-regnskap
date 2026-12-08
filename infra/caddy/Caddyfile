@@ -1,0 +1,51 @@
+# Lokalt: https://localhost med Caddys eget lokale sertifikat.
+# I produksjon settes SITE_ADDRESS til regnskap.example.com, og Caddy henter sertifikat automatisk.
+{
+	# Trege eller halvferdige forespørsler skal ikke holde på tilkoblinger
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+	}
+}
+
+{$SITE_ADDRESS:localhost} {
+	# Ikke zstd: Caddy 2 bruker en pakke med et kjent hull der (GO-2026-6865)
+	encode gzip
+
+	# Største lovlige opplasting er 11 MB. Appen har strengere grenser for alt annet.
+	request_body {
+		max_size 12MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Detaljert helse krever overvåkingstoken. Autorisasjonen håndheves av Spring.
+	handle /api/health/monitoring {
+		rewrite * /actuator/health/monitoring
+		reverse_proxy app:8081
+	}
+
+	# API til Spring Boot, inkludert Spring Securitys passkey-endepunkter
+	@backend path /api/* /webauthn/* /login/webauthn
+	handle @backend {
+		reverse_proxy app:8080
+	}
+
+	# Alt annet er React-appen
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

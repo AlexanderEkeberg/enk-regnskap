@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>no.aeregnskap</groupId>
+    <artifactId>regnskap-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>app</artifactId>
+  <name>Regnskap – app</name>
+  <description>Starter Spring Boot og setter sammen alle moduler til én jar.</description>
+
+  <dependencies>
+    <!-- Forretningsmoduler -->
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>shared</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>platform</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>audit</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>identity-access</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>tenant-company</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>operations</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>customers</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>services</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>documents</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>connections</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>purchases</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>accounting</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>invoicing</artifactId></dependency>
+    <dependency><groupId>no.aeregnskap</groupId><artifactId>ehf-integration</artifactId></dependency>
+
+    <!-- Infrastruktur -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-flyway</artifactId></dependency>
+    <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
+    <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
+
+    <!-- Test -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-testcontainers</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-postgresql</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.icegreen</groupId><artifactId>greenmail-junit5</artifactId><version>2.1.5</version><scope>test</scope>
+      <exclusions><exclusion><groupId>junit</groupId><artifactId>junit</artifactId></exclusion></exclusions></dependency>
+    <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.helger.schematron</groupId><artifactId>ph-schematron-xslt</artifactId><version>${ph-schematron.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>com.helger.schematron</groupId><artifactId>ph-schematron-saxon</artifactId><version>${ph-schematron.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>com.helger.schematron</groupId><artifactId>ph-schematron-isosch</artifactId><version>${ph-schematron.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.glassfish.jaxb</groupId><artifactId>jaxb-runtime</artifactId><scope>test</scope></dependency>
+  </dependencies>
+
+  <build>
+    <finalName>regnskap</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

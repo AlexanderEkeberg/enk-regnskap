@@ -1,0 +1,36 @@
+name: Sikkerhetsskanning
+
+# Nye hull oppdages i pakker vi allerede bruker. Derfor kjøres skanningen hver uke, ikke bare når koden endres.
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'backend/**/pom.xml'
+      - 'backend/Dockerfile'
+      - 'frontend/package-lock.json'
+      - 'infra/caddy/**'
+      - 'infra/scan/**'
+      - 'infra/bin/scan-images.sh'
+      - '.github/workflows/sikkerhet.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Kjente hull i pakker og bilder
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Frontend-pakker
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Bygg bildene
+        run: |
+          docker build --pull -t regnskap-app:scan backend
+          docker build --pull -f infra/caddy/Dockerfile -t regnskap-caddy:scan .
+      - name: Skann bildene
+        run: infra/bin/scan-images.sh regnskap-app:scan regnskap-caddy:scan

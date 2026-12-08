@@ -1,0 +1,83 @@
+# Lokalt utviklingsmiljø: docker compose -f infra/docker-compose.yml up --build
+name: regnskap
+
+services:
+  caddy:
+    build:
+      context: ..
+      dockerfile: infra/caddy/Dockerfile
+    ports:
+      - "443:443"
+      - "80:80"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ../backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_MIGRATION_USER: ${POSTGRES_USER}
+      DB_MIGRATION_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD mangler i infra/.env (se .env.example)}
+      DB_OPERATIONS_PASSWORD: ${DB_OPERATIONS_PASSWORD:-}
+      OPERATIONS_OWNER_ORG_NUMBER: ${OPERATIONS_OWNER_ORG_NUMBER:-}
+      MONITORING_TOKEN: ${MONITORING_TOKEN:-}
+      BACKUP_MARKER: ${BACKUP_MARKER:-}
+      ENTITY_REGISTER_MODE: ${ENTITY_REGISTER_MODE:-demo}
+      MAIL_HOST: mailpit
+      # Registreringer per time per IP. Standard 5. CI hever den fordi nettlesertestene registrerer mange brukere.
+      REGNSKAP_SECURITY_RATELIMIT_REGISTRATIONSPERHOUR: ${REGISTRATIONS_PER_HOUR:-5}
+      # Innloggingsforsøk per minutt per IP. Standard 20. CI hever den fordi nettlesertestene logger inn mange ganger fra samme adresse.
+      REGNSKAP_SECURITY_RATELIMIT_AUTHPERMINUTE: ${AUTH_PER_MINUTE:-20}
+      MAIL_PORT: 1025
+      # Tom = demo-nøkkel (bare lokalt). Se docs/demo-verdier.md.
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      CONNECTIONS_ENCRYPTION_KEY: ${CONNECTIONS_ENCRYPTION_KEY:-}
+      # true = sider med eksempeldata vises (bare lokalt). Se docs/demo-verdier.md.
+      DEMO_PAGES: ${DEMO_PAGES:-true}
+      WEBAUTHN_RP_ID: ${SITE_ADDRESS:-localhost}
+      WEBAUTHN_ORIGINS: https://${SITE_ADDRESS:-localhost}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    # Ingen porter ut: nås bare via Caddy.
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # Ingen porter ut: databasen er bare på det interne nettverket.
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  db_data:

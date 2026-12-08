@@ -1,0 +1,25 @@
+# Hemmeligheter og lokale innstillinger
+.env
+*.env.local
+.claude/settings.local.json
+
+# Java / Maven
+target/
+*.class
+*.log
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# IDE og OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Generert av IDE/Spring Modulith utenfor Maven
+build/
+
+infra/.env.prod

@@ -1,0 +1,30 @@
+name: Bygg produksjonsbilder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publiser versjonerte bilder
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
+        run: |
+          tag="${GITHUB_SHA}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+          docker build --pull -t "${image}-app:${tag}" backend
+          docker build --pull -f infra/caddy/Dockerfile -t "${image}-caddy:${tag}" .
+          # Bilder med kjente, alvorlige hull som kan rettes, publiseres ikke
+          infra/bin/scan-images.sh "${image}-app:${tag}" "${image}-caddy:${tag}"
+          docker push "${image}-app:${tag}"
+          docker push "${image}-caddy:${tag}"

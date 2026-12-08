@@ -1,0 +1,114 @@
+logging:
+  structured:
+    format:
+      console: ecs
+
+spring:
+  application:
+    name: regnskap
+  # Opplasting av logo, brevark og bilag. Typen og grensen per formål sjekkes i Documents.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+      file-size-threshold: 1MB
+  # Appen kobler til som regnskap_app: ingen eierskap, kan ikke omgå Row Level Security.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/regnskap}
+    username: regnskap_app
+    password: ${DB_APP_PASSWORD:}
+  # Migreringene kjøres av eieren av tabellene (egen bruker, egen tilkobling).
+  flyway:
+    enabled: true
+    user: ${DB_MIGRATION_USER:regnskap}
+    password: ${DB_MIGRATION_PASSWORD:}
+  threads:
+    virtual:
+      enabled: true
+  # Lokalt: Mailpit fanger all e-post (http://localhost:8025).
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:false}
+      "[mail.smtp.ssl.enable]": ${MAIL_SMTP_SSL:false}
+      "[mail.smtp.starttls.enable]": ${MAIL_SMTP_STARTTLS:false}
+      "[mail.smtp.starttls.required]": ${MAIL_SMTP_STARTTLS:false}
+      "[mail.smtp.ssl.checkserveridentity]": true
+      # Uten grenser kan en treg e-postserver holde igjen innlogging og utsending i det uendelige
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 15000
+      "[mail.smtp.writetimeout]": 15000
+  # Økter lagres i PostgreSQL (tabellene lages av Flyway). 24 t er absolutt maks; låsen etter
+  # 1 t inaktivitet håndteres i identity-access.
+  session:
+    timeout: 24h
+    jdbc:
+      initialize-schema: never
+
+regnskap:
+  # local | prod. I prod nekter appen å starte hvis en demo-verdi er i bruk (se docs/demo-verdier.md).
+  environment: ${REGNSKAP_ENV:local}
+  # Appens offentlige adresse (https). Brukes til webhook fra Recommand; tom eller localhost = ingen webhook.
+  public-url: ${PUBLIC_URL:}
+  version: ${REGNSKAP_VERSION:utvikling}
+  # Sider med eksempeldata (fakturaer, regnskap, bank …) til fase B–D har ekte data. Demo-verdi.
+  demo-pages: ${DEMO_PAGES:true}
+  company:
+    register-mode: ${ENTITY_REGISTER_MODE:demo}
+  monitoring:
+    token: ${MONITORING_TOKEN:}
+    backup-marker: ${BACKUP_MARKER:}
+    # Får e-post når noe feiler (uten persondata). Tom = bare i minnet, og appen starter ikke i produksjon.
+    error-email: ${ERROR_REPORT_EMAIL:}
+  operations:
+    database-password: ${DB_OPERATIONS_PASSWORD:}
+    owner-org-number: ${OPERATIONS_OWNER_ORG_NUMBER:}
+  outbox:
+    poll-interval: 5s
+  connections:
+    # Tom = DEMO-nøkkel (bare lokalt). Lag ekte med: openssl rand -base64 32
+    encryption-key: ${CONNECTIONS_ENCRYPTION_KEY:}
+    fetch-interval: 15m
+  mail:
+    from: ${MAIL_FROM:AE Regnskap <regnskap@example.com>}
+  security:
+    # Tom = DEMO-nøkkel (bare lokalt). Lag ekte med: openssl rand -base64 32
+    totp-encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    # hibp = sjekk mot kjente lekkasjer (k-anonymitet), off = av
+    breached-password-check: ${BREACHED_PASSWORD_CHECK:hibp}
+    webauthn:
+      rp-id: ${WEBAUTHN_RP_ID:localhost}
+      origins: ${WEBAUTHN_ORIGINS:https://localhost}
+    rate-limit:
+      auth-per-minute: 20
+      registrations-per-hour: 5
+
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+# Actuator på egen intern port. Caddy ruter kun den tokenbeskyttede overvåkingsgruppen.
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+        monitoring:
+          include: db,diskSpace,outbox,backup
+          show-details: always
+          show-components: always

@@ -1,0 +1,35 @@
+# Varsler og pull requests for nye versjoner og sikkerhetsfikser.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      spring:
+        patterns: ["org.springframework*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directories: ["/backend", "/infra/caddy"]
+    schedule:
+      interval: monthly
+    # Java 21 LTS og Node LTS er besluttet. Hovedversjoner byttes manuelt, ikke av Dependabot.
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+      # Taggen inneholder JDK-versjonen (3.9-eclipse-temurin-21), som Dependabot ikke skjønner. Oppdateres manuelt.
+      - dependency-name: "maven"
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

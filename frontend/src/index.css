@@ -1,0 +1,238 @@
+@import 'tailwindcss';
+
+/*
+ * Designfargene. Samme navn som i frontend/src/index.css, pluss noen ekstra
+ * nyanser som designet bruker (tint/kant/mørk tekst per farge).
+ */
+@theme {
+  --font-sans: 'Inter Variable', Inter, -apple-system, system-ui, sans-serif;
+
+  --color-brand: #3e63dd;
+  --color-brand-dark: #2f4eb8;
+  --color-brand-tint: #edf2fe;
+  --color-brand-soft: #f0f4ff;
+  --color-brand-wash: #f4f7ff;
+  --color-brand-line: #d6e0fb;
+  --color-brand-ring: #c7d4f8;
+  --color-brand-pale: #dde5fb;
+
+  --color-positive: #1f9d63;
+  --color-positive-text: #157347;
+  --color-positive-deep: #11603a;
+  --color-positive-tint: #e8f6ee;
+  --color-positive-soft: #eef9f2;
+  --color-positive-line: #d3eedd;
+
+  --color-negative: #e5484d;
+  --color-negative-text: #c42b2f;
+  --color-negative-deep: #9b1c20;
+  --color-negative-tint: #fdecec;
+  --color-negative-soft: #fef1f1;
+  --color-negative-wash: #fff5f5;
+  --color-negative-line: #f9d4d5;
+  --color-negative-ring: #f6c3c4;
+
+  --color-warn: #d9910b;
+  --color-warn-text: #9a6700;
+  --color-warn-soft: #fff8eb;
+  --color-warn-line: #f6e2b8;
+
+  --color-ink: #111827;
+  --color-body: #374151;
+  --color-soft-ink: #4b5563;
+  --color-muted: #6b7280;
+  --color-faint: #9ca3af;
+  --color-chevron: #b8bec8;
+  --color-canvas: #f7f8fa;
+  --color-head: #fafbfc;
+  --color-line: #e9ebef;
+  --color-line-strong: #d5d9e0;
+  --color-subtle: #f1f3f6;
+
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.04);
+  --shadow-chip: 0 1px 2px rgb(16 24 40 / 0.08);
+}
+
+/* I base-laget, så Tailwind-klasser som text-white på lenker vinner */
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-brand);
+  }
+  a:hover {
+    color: var(--color-brand-dark);
+  }
+
+  button {
+    font: inherit;
+  }
+}
+
+/* Tall i tabeller og beløp skal stå rett under hverandre */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidene før innlogging (designet: Login, Registrering, Gjenoppretting, Velkomst, Låst skjerm) */
+.auth-shell {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 3rem 1rem;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.auth-logo { display: flex; align-items: center; gap: .625rem; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
+.auth-logo span {
+  display: grid; place-items: center;
+  width: 2.25rem; height: 2.25rem; border-radius: 9px;
+  background: var(--color-brand); color: white; font-size: 1rem; font-weight: 700; letter-spacing: 0;
+}
+
+.auth-layout { width: min(100%, 440px); display: flex; flex-direction: column; gap: 1.75rem; }
+.auth-layout-wide { width: min(100%, 920px); }
+
+.auth-card {
+  box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 1rem;
+  border-radius: 22px; background: white; padding: 2rem;
+}
+.auth-card > h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 700; }
+.auth-card > h1 + p { margin-top: -.6rem; color: var(--color-muted); font-size: .875rem; line-height: 1.5; }
+.auth-card p { margin: 0; color: var(--color-body); font-size: .875rem; line-height: 1.5; }
+.auth-card .auth-hint { color: var(--color-muted); font-size: .8125rem; }
+.auth-card .auth-center { text-align: center; }
+.auth-stack { display: flex; flex-direction: column; gap: .875rem; }
+.auth-field { display: flex; flex-direction: column; gap: .375rem; font-size: .875rem; font-weight: 500; }
+.auth-field input {
+  box-sizing: border-box; width: 100%; min-height: 2.75rem;
+  border: 1px solid var(--color-line-strong); border-radius: 10px; background: white;
+  padding: 0 .75rem; font-size: .9375rem; font-weight: 400; color: var(--color-ink); outline: none;
+}
+.auth-field input:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 15%, transparent); }
+.auth-field input::placeholder { color: var(--color-faint); }
+.auth-code { min-height: 3.5rem !important; text-align: center; font-size: 1.5rem !important; letter-spacing: .4em; font-variant-numeric: tabular-nums; }
+.auth-onetime { min-height: 3.25rem !important; text-align: center; font-size: 1.25rem !important; letter-spacing: .2em; text-transform: uppercase; }
+.auth-onetime[aria-invalid="true"] { border-color: var(--color-negative); }
+.auth-recovery { letter-spacing: .15em; font-variant-numeric: tabular-nums; }
+
+.auth-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .625rem;
+  box-sizing: border-box; min-height: 2.75rem; border-radius: 10px; border: 1px solid transparent;
+  padding: 0 1.25rem; font-size: .9375rem; font-weight: 600; cursor: pointer; transition: background-color .15s;
+}
+.auth-primary { min-height: 3rem; color: white; background: var(--color-brand); }
+.auth-primary:hover:enabled { background: var(--color-brand-dark); }
+.auth-secondary { color: var(--color-ink); background: white; border-color: var(--color-line-strong); }
+.auth-danger { color: white; background: var(--color-negative-text); }
+.auth-danger:hover:enabled { background: var(--color-negative-deep); }
+.auth-secondary:hover:enabled { background: var(--color-canvas); }
+.auth-button:disabled, .auth-link:disabled { opacity: .55; cursor: default; }
+.auth-link {
+  align-self: center; border: 0; background: transparent; padding: 0; cursor: pointer;
+  color: var(--color-brand); font-size: .8125rem; font-weight: 600; text-decoration: none;
+}
+.auth-link:hover:enabled, a.auth-link:hover { color: var(--color-brand-dark); text-decoration: underline; text-underline-offset: .2em; }
+.auth-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+.auth-actions .auth-link { align-self: auto; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; color: var(--color-muted); font-size: .8125rem; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--color-line); }
+.auth-footer {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .375rem;
+  border-top: 1px solid var(--color-subtle); padding-top: 1rem; font-size: .875rem; color: var(--color-muted);
+}
+.auth-footer .auth-link { font-size: .875rem; }
+
+/* Fremdrift: streker i kortet (tekst bare for skjermleser) */
+.auth-steps { display: flex; gap: .375rem; margin: 0 0 .25rem; padding: 0; list-style: none; }
+.auth-steps li { flex: 1; height: 4px; border-radius: 999px; background: var(--color-line); overflow: hidden; text-indent: -999px; white-space: nowrap; }
+.auth-steps li[data-reached="true"] { background: var(--color-brand); }
+
+/* Fremdrift: nummererte steg over kortet (registrering) */
+.auth-numbered { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; width: min(100%, 920px); margin: 0; padding: 0; list-style: none; }
+.auth-numbered li {
+  display: flex; align-items: center; gap: .625rem; min-height: 3rem; padding: 0 .75rem;
+  border: 1px solid transparent; border-radius: 12px; font-size: .875rem; font-weight: 600; color: var(--color-muted);
+}
+.auth-numbered li span {
+  display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 999px;
+  background: var(--color-subtle); color: var(--color-muted); font-size: .8125rem;
+}
+.auth-numbered li[data-reached="true"] span { background: var(--color-brand-tint); color: var(--color-brand); }
+.auth-numbered li[aria-current="step"] { border-color: var(--color-brand-ring, #c9d4fb); background: white; color: var(--color-ink); }
+.auth-numbered li[aria-current="step"] span { background: var(--color-brand); color: white; }
+
+.auth-aside { color: var(--color-body); font-size: .8125rem; }
+.auth-checks { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.auth-checks li { display: flex; gap: .5rem; }
+.auth-checks li::before { content: '✓'; color: var(--color-positive-text); }
+.auth-privacy { display: flex; flex-direction: column; gap: .5rem; border-radius: 22px; background: white; padding: 1.25rem; font-size: .8125rem; line-height: 1.5; }
+.auth-privacy h2 { margin: 0 0 .25rem; font-size: .9375rem; font-weight: 600; color: var(--color-ink); }
+.auth-privacy p { margin: 0; }
+.auth-privacy ul { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.auth-privacy li::before { content: '• '; }
+.auth-privacy a { margin-top: .5rem; font-weight: 600; color: var(--color-brand); text-decoration: none; }
+
+/* Faner på «Kom inn igjen» */
+.auth-tabs { display: flex; gap: .25rem; padding: .25rem; border-radius: 12px; background: var(--color-subtle); }
+.auth-tabs button {
+  flex: 1; min-height: 2.25rem; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  font-size: .875rem; font-weight: 500; color: var(--color-body);
+}
+.auth-tabs button[aria-pressed="true"] { background: white; color: var(--color-ink); font-weight: 600; box-shadow: 0 1px 3px #1118271a; }
+
+.auth-card .auth-error { color: var(--color-negative-text); background: var(--color-negative-tint); padding: .65rem .8rem; border-radius: 10px; }
+.auth-qr { margin-inline: auto; }
+.auth-secret { overflow-wrap: anywhere; text-align: center; }
+.auth-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; margin: 0; padding: .8rem; list-style: none; background: var(--color-subtle); border-radius: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Låst skjerm: dempet bakgrunn, sentrert kort */
+.auth-locked { justify-content: center; background: #9ca3af; }
+.auth-card-locked { width: min(100%, 380px); align-items: center; text-align: center; box-shadow: 0 24px 60px #11182733; }
+.auth-card-locked > h1 + p { margin-top: -.4rem; }
+.auth-card-locked .auth-stack, .auth-card-locked form { align-self: stretch; text-align: left; }
+.auth-avatar {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 999px;
+  background: var(--color-brand-tint); color: var(--color-brand); font-size: 1.125rem; font-weight: 700;
+}
+
+.auth-card :focus-visible, .auth-shell :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+
+@media (min-width: 820px) {
+  .auth-layout-wide { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1.25rem; align-items: start; }
+}
+@media (max-width: 819px) {
+  .auth-numbered li { font-size: 0; gap: 0; justify-content: center; }
+}
+
+/* Nedtrekksmenyer: egen pil med samme luft til kanten som teksten har på venstre side */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .75rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem !important;
+  cursor: pointer;
+}
+select:disabled { cursor: default; opacity: .6; }
+/* Smale menyer i tabeller (enhet, MVA): pilen nærmere kanten */
+select.select-compact:not([multiple]):not([size]) { background-position: right .4rem center; padding-right: 1.6rem !important; padding-left: .5rem; }

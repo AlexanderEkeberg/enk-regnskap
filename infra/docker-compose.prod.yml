@@ -1,0 +1,110 @@
+name: regnskap-prod
+
+# Loggene roteres, så de aldri fyller disken. Minnegrensene passer en server med 2 GB:
+# går noe løpsk i appen, skal ikke databasen rammes.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  caddy:
+    image: ${REGNSKAP_CADDY_IMAGE:?Sett et versjonert Caddy-image}
+    logging: *logging
+    mem_limit: 192m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Sett produksjonsdomenet}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [edge]
+    restart: unless-stopped
+
+  app:
+    image: ${REGNSKAP_APP_IMAGE:?Sett et versjonert app-image}
+    # Appen trenger ingen systemrettigheter, og kan ikke skaffe seg flere
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: *logging
+    # 384 MB til appen, og plass til egne prosesser for PDF og tekstgjenkjenning
+    mem_limit: 1100m
+    pids_limit: 512
+    environment:
+      REGNSKAP_ENV: prod
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:?Sett databasenavn}
+      DB_MIGRATION_USER: ${POSTGRES_USER:?Sett migreringsbruker}
+      DB_MIGRATION_PASSWORD: ${POSTGRES_PASSWORD:?Sett migreringspassord}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Sett eget app-passord}
+      DB_OPERATIONS_PASSWORD: ${DB_OPERATIONS_PASSWORD:?Sett eget driftspassord}
+      OPERATIONS_OWNER_ORG_NUMBER: ${OPERATIONS_OWNER_ORG_NUMBER:?Sett driftsansvarliges ENK}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Sett TOTP-nøkkel}
+      CONNECTIONS_ENCRYPTION_KEY: ${CONNECTIONS_ENCRYPTION_KEY:?Sett nøkkel for tilkoblinger}
+      WEBAUTHN_RP_ID: ${SITE_ADDRESS:?Sett produksjonsdomenet}
+      WEBAUTHN_ORIGINS: https://${SITE_ADDRESS:?Sett produksjonsdomenet}
+      PUBLIC_URL: https://${SITE_ADDRESS:?Sett produksjonsdomenet}
+      ENTITY_REGISTER_MODE: brreg
+      # Sider uten ekte data skjules. EHF lastes opp manuelt til RecommandTransport finnes (docs/demo-verdier.md).
+      DEMO_PAGES: "false"
+      REGNSKAP_EHF_TRANSPORT: ${REGNSKAP_EHF_TRANSPORT:-manual}
+      MONITORING_TOKEN: ${MONITORING_TOKEN:?Sett overvåkingstoken}
+      ERROR_REPORT_EMAIL: ${ERROR_REPORT_EMAIL:?Sett adressen som skal få feilvarsler}
+      BACKUP_MARKER: /backup-status/last-success
+      MAIL_HOST: ${MAIL_HOST:?Sett SMTP-vert}
+      MAIL_PORT: ${MAIL_PORT:-465}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Sett SMTP-bruker}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Sett SMTP-passord}
+      MAIL_FROM: ${MAIL_FROM:?Sett avsender}
+      MAIL_SMTP_AUTH: "true"
+      MAIL_SMTP_SSL: ${MAIL_SMTP_SSL:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
+    volumes:
+      - ${DOCUMENTS_DIR:?Sett dokumentmappe}:/app/documents
+      - ${BACKUP_STATUS_DIR:?Sett mappe for backupstatus}:/backup-status:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [edge, database]
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    logging: *logging
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Sett databasenavn}
+      POSTGRES_USER: ${POSTGRES_USER:?Sett migreringsbruker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Sett migreringspassord}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [database]
+    restart: unless-stopped
+
+networks:
+  edge:
+  database:
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  db_data:

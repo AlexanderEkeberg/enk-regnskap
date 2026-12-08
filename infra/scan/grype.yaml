@@ -1,0 +1,12 @@
+# Funn vi har vurdert og godtatt. Hvert unntak gjelder én pakke i én versjon, så det slutter å virke når pakken oppdateres.
+ignore:
+  # Feil i zstd-komprimering i Caddy. Vi bruker bare gzip (infra/caddy/Caddyfile). Vurdert 7.12.2026.
+  - vulnerability: GO-2026-6865
+    package:
+      name: github.com/klauspost/compress
+      version: v1.20.1
+  # Treg lesing av HTML i Caddy. Caddy leser ikke HTML hos oss, den sender bare filene videre. Vurdert 7.12.2026.
+  - vulnerability: GO-2026-6860
+    package:
+      name: golang.org/x/net
+      version: v0.60.0
