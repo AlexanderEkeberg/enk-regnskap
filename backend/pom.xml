@@ -47,7 +47,7 @@
     <!-- Nyere enn i Spring Boot 4.2.0 på grunn av sikkerhetshull. Fjernes når Spring Boot har 11.0.29 eller nyere. -->
     <tomcat.version>11.0.29</tomcat.version>
     <!-- Bare i tester: Schematron-validering av EHF (Peppol BIS 3.0) -->
-    <ph-schematron.version>11.2.0</ph-schematron.version>
+    <ph-schematron.version>11.2.2</ph-schematron.version>
   </properties>
 
   <dependencyManagement>
